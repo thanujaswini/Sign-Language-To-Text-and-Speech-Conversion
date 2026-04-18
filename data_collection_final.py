@@ -10,7 +10,7 @@ capture = cv2.VideoCapture(0)
 hd = HandDetector(maxHands=1)
 hd2 = HandDetector(maxHands=1)
 
-count = len(oss.listdir("D:\\sign2text_dataset_3.0\\AtoZ_3.0\\A\\"))
+count = len(oss.listdir("C:\\MAJOR_FINAL\\Sign-Language-To-Text-and-Speech-Conversion\\AtoZ_3.0\\A\\"))
 c_dir = 'A'
 
 offset = 15
@@ -19,7 +19,7 @@ flag=False
 suv=0
 
 white=np.ones((400,400),np.uint8)*255
-cv2.imwrite("C:\\Users\\devansh raval\\PycharmProjects\\pythonProject\\white.jpg",white)
+cv2.imwrite("C:\\MAJOR_FINAL\\Sign-Language-To-Text-and-Speech-Conversion\\white.jpg",white)
 
 
 while True:
@@ -27,7 +27,7 @@ while True:
         _, frame = capture.read()
         frame = cv2.flip(frame, 1)
         hands= hd.findHands(frame, draw=False, flipType=True)
-        white = cv2.imread("C:\\Users\\devansh raval\\PycharmProjects\\pythonProject\\white.jpg")
+        white = cv2.imread("C:\\MAJOR_FINAL\\Sign-Language-To-Text-and-Speech-Conversion\\white.jpg")
 
         if hands:
             hand = hands[0]

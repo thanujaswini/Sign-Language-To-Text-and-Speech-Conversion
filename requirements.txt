@@ -1,0 +1,10 @@
+numpy<2
+tensorflow-cpu==2.11.0
+keras==2.11.0
+opencv-python==4.11.0.86
+cvzone==1.6.1
+mediapipe==0.10.5
+pyttsx3
+pyenchant
+Pillow
+protobuf>=3.20.0,<4.0.0

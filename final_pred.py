@@ -14,6 +14,7 @@ ddd=enchant.Dict("en-US")
 hd = HandDetector(maxHands=1)
 hd2 = HandDetector(maxHands=1)
 import tkinter as tk
+from tkinter import filedialog
 from PIL import Image, ImageTk
 
 offset=29
@@ -27,8 +28,10 @@ os.environ["THEANO_FLAGS"] = "device=cuda, assert_no_cpu_op=True"
 class Application:
 
     def __init__(self):
-        self.vs = cv2.VideoCapture(0)
+        self.vs = None
         self.current_image = None
+        self.source = None  # "camera" or "video"
+        self.mode_selected = False
         self.model = load_model('cnn8grps_rad1_model.h5')
         self.speak_engine=pyttsx3.init()
         self.speak_engine.setProperty("rate",100)
@@ -106,6 +109,16 @@ class Application:
         self.clear.place(x=1205, y=630)
         self.clear.config(text="Clear", font=("Courier", 20), wraplength=100, command=self.clear_fun)
 
+        self.live_button = tk.Button(self.root)
+        self.live_button.place(x=950, y=630)
+        self.live_button.config(text="Live Video", font=("Courier", 20), wraplength=100, command=self.live_video)
+
+        self.load_video = tk.Button(self.root)
+        self.load_video.place(x=1105, y=630)
+        self.load_video.config(text="Load Video", font=("Courier", 20), wraplength=100, command=self.load_video_file)
+
+        self.video_path = None
+
 
 
 
@@ -122,30 +135,94 @@ class Application:
         self.word3 = " "
         self.word4 = " "
 
-        self.video_loop()
+        self.video_loop_running = False
+
+    def live_video(self):
+        if self.vs is not None:
+            try:
+                self.vs.release()
+            except Exception:
+                pass
+
+        self.vs = cv2.VideoCapture(0)
+        self.source = "camera"
+        self.mode_selected = True
+
+        if not hasattr(self, 'video_loop_running') or not self.video_loop_running:
+            self.video_loop_running = True
+            self.video_loop()
+
+    def load_video_file(self):
+        path = filedialog.askopenfilename(
+            title="Select video file",
+            filetypes=[("Video files", "*.mp4 *.avi *.mov *.mkv"), ("All files", "*")]
+        )
+        if not path:
+            return
+
+        if self.vs is not None:
+            try:
+                self.vs.release()
+            except Exception:
+                pass
+
+        self.video_path = path
+        self.source = "video"
+        self.mode_selected = True
+        self.vs = cv2.VideoCapture(path)
+
+        self.str = " "
+        self.word1 = self.word2 = self.word3 = self.word4 = " "
+        self.prev_char = ""
+        self.count = -1
+        self.ten_prev_char = [" "] * 10
+
+        if not hasattr(self, 'video_loop_running') or not self.video_loop_running:
+            self.video_loop_running = True
+            self.video_loop()
 
     def video_loop(self):
         try:
+            if not self.mode_selected or self.source is None or self.vs is None:
+                self.panel.config(text="Choose Live or Load Video first", font=("Courier", 24, "bold"))
+                self.root.after(100, self.video_loop)
+                return
+
             ok, frame = self.vs.read()
+            if not ok or frame is None:
+                if self.source == "video":
+                    self.source = "camera"
+                    try:
+                        if self.vs is not None:
+                            self.vs.release()
+                    except Exception:
+                        pass
+                    self.vs = cv2.VideoCapture(0)
+                self.root.after(10, self.video_loop)
+                return
+
             cv2image = cv2.flip(frame, 1)
-            if cv2image.any:
-                hands = hd.findHands(cv2image, draw=False, flipType=True)
-                cv2image_copy=np.array(cv2image)
-                cv2image = cv2.cvtColor(cv2image, cv2.COLOR_BGR2RGB)
-                self.current_image = Image.fromarray(cv2image)
-                imgtk = ImageTk.PhotoImage(image=self.current_image)
-                self.panel.imgtk = imgtk
-                self.panel.config(image=imgtk)
+            if cv2image is None:
+                self.root.after(10, self.video_loop)
+                return
 
-                if hands[0]:
-                    hand = hands[0]
-                    map = hand[0]
-                    x, y, w, h=map['bbox']
-                    image = cv2image_copy[y - offset:y + h + offset, x - offset:x + w + offset]
+            hands = hd.findHands(cv2image, draw=False, flipType=True)
+            cv2image_copy=np.array(cv2image)
+            cv2image = cv2.cvtColor(cv2image, cv2.COLOR_BGR2RGB)
+            self.current_image = Image.fromarray(cv2image)
+            imgtk = ImageTk.PhotoImage(image=self.current_image)
+            self.panel.imgtk = imgtk
+            self.panel.config(image=imgtk)
 
-                    white = cv2.imread("white.jpg")
-                    # img_final=img_final1=img_final2=0
-                    if image.all:
+            if hands and hands[0]:
+                hand = hands[0]
+                map = hand[0]
+                x, y, w, h = map['bbox']
+                image = cv2image_copy[y - offset:y + h + offset, x - offset:x + w + offset]
+
+                white = cv2.imread("white.jpg")
+                # img_final=img_final1=img_final2=0
+                if image.any:
                         handz = hd2.findHands(image, draw=False, flipType=True)
                         self.ccc += 1
                         if handz[0]:
@@ -223,7 +300,7 @@ class Application:
                 x, y, w, h = hand['bbox']
                 image = cv2image_copy[y - offset:y + h + offset, x - offset:x + w + offset]
 
-                white = cv2.imread("C:\\Users\\devansh raval\\PycharmProjects\\pythonProject\\white.jpg")
+                white = cv2.imread("C:\\MAJOR_FINAL\\Sign-Language-To-Text-and-Speech-Conversion\\white.jpg")
                 # img_final=img_final1=img_final2=0
 
                 handz = hd2.findHands(image, draw=False, flipType=True)
@@ -340,6 +417,17 @@ class Application:
         self.word2 = " "
         self.word3 = " "
         self.word4 = " "
+
+        self.source = None
+        self.mode_selected = False
+        try:
+            if self.vs is not None:
+                self.vs.release()
+        except Exception:
+            pass
+        self.vs = None
+        self.panel.config(text="Choose Live or Load Video first", font=("Courier", 24, "bold"))
+
 
     def predict(self, test_image):
         white=test_image

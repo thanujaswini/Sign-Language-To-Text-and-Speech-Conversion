@@ -7,8 +7,7 @@ import traceback
 
 model = load_model('/cnn8grps_rad1_model.h5')
 white = np.ones((400, 400), np.uint8) * 255
-cv2.imwrite("C:\\Users\\devansh raval\\PycharmProjects\\pythonProject\\white.jpg", white)
-
+cv2.imwrite("C:\\Users\\dell\\Desktop\\ML Project\\Sign-Language-To-Text-and-Speech-Conversion\\white.jpg", white)
 capture = cv2.VideoCapture(0)
 
 hd = HandDetector(maxHands=1)
